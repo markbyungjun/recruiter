@@ -609,19 +609,23 @@ function renderPool() {
 function parseJD() {
   const raw = document.getElementById('jdRawInput').value.trim();
   if (!raw) { showToast('JD를 먼저 붙여넣어 주세요'); return; }
-  const lines = raw.split(/
-/);
-  const tryMatch = (patterns, text) => {
-    for (const re of patterns) {
-      const m = text.match(re);
-      if (m) return (m[1] || m[0]).replace(/^[-\s]+/, '').trim();
+  const findVal = (keys, text) => {
+    const lines = text.split('\n');
+    for (const line of lines) {
+      for (const key of keys) {
+        const i = line.indexOf(key);
+        if (i !== -1) {
+          const val = line.slice(i + key.length).replace(/^[: ：]+/, '').trim();
+          if (val) return val;
+        }
+      }
     }
     return '';
   };
-  let title    = tryMatch([/채용\s*포지션\s*[:：]\s*(.+)/i, /포지션\s*[:：]\s*(.+)/i, /직무\s*[:：]\s*(.+)/i, /position\s*[:：]\s*(.+)/i], raw);
-  let empType  = tryMatch([/고용\s*형태\s*[:：]\s*(.+)/i, /employment\s*[:：]\s*(.+)/i], raw);
-  let location = tryMatch([/근무\s*지\s*[:：]\s*(.+)/i, /위치\s*[:：]\s*(.+)/i, /location\s*[:：]\s*(.+)/i], raw);
-  let salary   = tryMatch([/연봉\s*[:：]\s*(.+)/i, /급여\s*[:：]\s*(.+)/i, /salary\s*[:：]\s*(.+)/i], raw);
+  const title    = findVal(['포지션','직무','채용','모집','Position'], raw);
+  const empType  = findVal(['고용형태','고용 형태','Employment'], raw);
+  const location = findVal(['근무지','근무 지역','Location','위치'], raw);
+  const salary   = findVal(['연봉','급여','Salary'], raw);
   if (title)    document.getElementById('nTitle').value    = title;
   if (empType)  document.getElementById('nEmpType').value  = empType;
   if (location) document.getElementById('nLocation').value = location;
@@ -631,9 +635,6 @@ function parseJD() {
   showToast(filled.length ? filled.join(', ') + ' 추출됨' : 'JD를 직접 입력해 주세요');
 }
 
-// ═══════════════════════
-// 새 포지션
-// ═══════════════════════
 function openNewPosModal() {
   ['nCompany','nTitle','nEmpType','nSalary','nLocation','nJd','nSlots','jdRawInput'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
